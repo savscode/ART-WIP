@@ -27,13 +27,16 @@ Om Windows visar "Windows skyddade datorn": klicka på "Mer information" och sed
 - Övergången från startsidan: hållbarhetsvisionen glider upp från skärmens nederkant i samma rörelse som startsidan, utan blinkning.
 - Snabbnavigering i nederkant på alla sidor (utom startsidan): A, R, T, projektformulär, hållbarhetsvision och resultat.
 - Cirkeldiagrammet på steg 1–3 är högerjusterat med textfälten.
+- Alla fem spalterna på steg 1–3 ryms nu på en rad på vanliga laptops (från ca 1260 px fönsterbredd, t.ex. 1920×1080 med 150 % skalning i Windows). Tidigare krävdes ca 1700 px.
+- Rubrik, text, "Se projektexempel", frågan, siffrorna 1–5 och Kommentarer ligger alltid på samma höjd i alla spalter på en rad, även när texterna är olika långa. Fäller man ut "läs mer" i en spalt flyttas resten av raden ner lika mycket.
 - Projektformuläret har en bock som sparar och går vidare till steg 1.
 - PDF-ikonen på resultatsidan är utbytt.
+- Den nedladdade PDF:en följer nya mallen: nytt försättsblad med projektnamnet, ny sida om hållbarhetsvisionen, FOJAB-logga och sidnummer i nederkant på alla sidor, och innehållet på sidorna 4–7 är flyttat upp.
+- Projektexemplens texter är uppdaterade enligt nya versionen av "Texter Best Practice" (december 2026). Bilderna Biodiversitet 2, Demonterbarhet 3 och Ägandeskap 3 är utbytta.
 
 ## Att dubbelkolla
 
-- **Projektexempel Pengar 3:** projektnamnet är satt till "Göteborgs Länsresidens" (taget från brödtexten). Stämmer det?
-- **Projektexempel Biodiversitet 1 (salamandrar):** projektnamnet saknas fortfarande – står "Lalala projekt, stad".
+- **Projektexempel Ägandeskap 3 (ECIT):** staden saknas – Word-filen har platshållaren "[stad]", så nu står bara "Inredning ECIT".
 
 ## Förslag på test
 

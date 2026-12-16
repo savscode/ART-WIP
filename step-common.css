@@ -43,16 +43,32 @@ body {
     max-width: min(60%, 700px);
 }
 
+/* Spalterna ligger i ett rutnät. --column-min är spaltens minsta bredd inklusive
+   padding: 250px gör att alla fem ryms på en rad från 1510px fönsterbredd
+   (5 x 250 + 4 x 30 + 120 marginaler + ca 17px rullningslist). Bredare fönster
+   påverkas inte - där växer spalterna ändå lika mycket var.
+   Inget row-gap: spalternas rader (subgrid nedan) skulle ärva det och bli
+   högre. Avståndet mellan spalter som radbryts är istället margin-bottom
+   på .column. */
 .container {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 30px;
-    justify-content: center;
+    --column-min: 250px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(var(--column-min), 100%), 1fr));
+    column-gap: 30px;
     padding: 20px;
 }
 
+/* Varje spalt delar rader med grannarna (subgrid), så rubrik, text, pil,
+   "Se projektexempel", frågan, 1-5 och Kommentarer hamnar på exakt samma höjd
+   i alla spalter på raden, hur långa texterna än är. 8 = antalet synliga
+   element i en spalt (det dolda input-fältet räknas inte). Marginaler slås
+   inte ihop i ett rutnät, därför har .toggle-button och .number-options
+   margin-top 0 - avståndet kommer från marginalen under elementet ovanför. */
 .column {
-    flex: 1 1 250px;
+    display: grid;
+    grid-row: span 8;
+    grid-template-rows: subgrid;
+    margin-bottom: 30px;
     background-color: #ebebeb;
     padding: 20px;
     border-radius: 0px;
@@ -87,7 +103,7 @@ body {
     display: flex;
     justify-content: flex-start;
     align-items: center;
-    margin-top: 10px;
+    margin-top: 0; /* Avståndet kommer från p:s margin-bottom (se .column) */
     transition: transform 0.5s ease; /* Lägg till övergång för rotation */
 }
 
@@ -114,7 +130,7 @@ body {
 .column .number-options {
     display: flex;
     gap: 10px;
-    margin-top: 10px;
+    margin-top: 0; /* Avståndet kommer från label:s margin-bottom (se .column) */
 }
 
 .column .number-options span {
@@ -170,6 +186,26 @@ body {
     overflow: hidden; /* Hide scrollbars */
 }
 
+/* Vanliga laptops (t.ex. 1280px = 1920x1080 med 150% skalning i Windows,
+   1536px = 125%): tätare mellan spalterna så att alla fem ryms på en rad ner
+   till ca 1260px fönsterbredd. Textens avstånd till fönsterkanten är oförändrat
+   (container 30 + column 10 = 40px, som 20 + 20 annars), så rubriken,
+   cirkeldiagrammet och pilarna linjerar fortfarande. Från 1510px gäller
+   de vanliga måtten (se även .quick-nav i ART.html). */
+@media (min-width: 901px) and (max-width: 1509px) {
+    /* 5 x 204 + 4 x 20 + 140 marginaler + ca 17px rullningslist = 1257px */
+    .container {
+        --column-min: 204px;
+        column-gap: 20px;
+        padding: 20px 30px;
+    }
+
+    .column {
+        padding: 20px 10px;
+        margin-bottom: 20px;
+    }
+}
+
 /* Mindre skärmar (bärbar dator, litet fönster): ge kolumnerna lite mer andrum
    istället för att låta flex-wrap pressa ihop dem för hårt */
 @media (max-width: 900px) {
@@ -179,8 +215,12 @@ body {
     }
 
     .container {
-        gap: 16px;
+        column-gap: 16px;
         padding: 10px;
+    }
+
+    .column {
+        margin-bottom: 16px;
     }
 
     .header p {

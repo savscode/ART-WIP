@@ -1,18 +1,71 @@
-<!-- PDF-version av vision.html, utan "Testa ditt projekt"-knappen. Håll texten
-     i synk med vision.html manuellt om den ändras där. -->
+<!-- Sida 2 i PDF:en: hållbarhetsvisionen. Byggd efter "Mall pdf.pdf" (InDesign)
+     och ändras aldrig. Alla mått är i pt från sidans övre vänstra hörn, samma
+     som i mallen, och raderna bryts exakt som där. Texterna placeras efter sin
+     baslinje (data-baseline) - exportPDF() i script.js räknar om det till top.
+     Loggan och sidnumret läggs in av exportPDF().
+     Håll texten i synk med vision.html manuellt om den ändras där. -->
 <!DOCTYPE html>
 <html lang="sv">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Hållbarhetsvision</title>
-    <link rel="stylesheet" href="step-common.css">
+    <style>
+        .print-page {
+            position: relative;
+            width: 841.89pt;   /* A4 liggande */
+            height: 595.276pt;
+            overflow: hidden;
+            background-color: #ebebeb;
+            color: #000000;
+        }
+
+        .print-page > div {
+            position: absolute;
+            white-space: nowrap;
+        }
+
+        .vision-label {
+            left: 45.419pt;
+            font-family: 'CircularStd-Bold', Arial, sans-serif;
+            font-size: 13pt;
+            letter-spacing: 0.083em;
+        }
+
+        .vision-title {
+            left: 45.354pt;
+            font-family: 'CircularStd-Bold', Arial, sans-serif;
+            font-size: 36pt;
+            letter-spacing: -0.014em;
+        }
+
+        .vision-text {
+            font-family: 'CircularStd-Book', Arial, sans-serif;
+            font-size: 9pt;
+            line-height: 12pt;
+            letter-spacing: 0.01em;
+        }
+
+        .vision-text.serif {
+            font-family: 'IvarText-Regular', Georgia, serif;
+            letter-spacing: 0.025em;
+        }
+
+        .vision-text b {
+            font-family: 'CircularStd-Bold', Arial, sans-serif;
+            font-weight: normal;
+        }
+    </style>
 </head>
 <body>
-    <div class="header">
-        <h1>Hållbarhetsvision: Art</h1>
-        <p>Vi på FOJAB arbetar för en långsiktigt hållbar utveckling och är övertygade om att arkitektur kan bidra till att lösa samhällsutmaningar och skapa mervärden för alla. Gemensamt behöver vi ta krafttag för att snabbt minska koldioxidutsläppen och hitta fler lösningar på de stora utmaningarna kopplade till social hållbarhet och folkhälsa som vi står inför. Vi måste tillsammans tänka cirkulärt i alla skeden, hjälpas åt att omformulera tidigare sanningar och bidra till att mynta nya begrepp och arbetssätt.</p>
-        <p>Tre aspekter är centrala för oss när vi pratar om hållbarhet kopplat till vår verksamhet: Användning, Tid och Resurser. Det vi skapar ska kunna användas så mycket som möjligt under så lång tid som möjligt med ett så litet fotavtryck som möjligt. Tillsammans med våra kunder gör vi en bedömning av hållbarhetspotentialen i varje enskilt uppdrag som sedan utgör grund för målformulering, beslut och utvärdering. När vi verkar för multianvändning, kärlek över tid och rätt material på rätt plats skapar vi hållbar arkitektur på riktigt!</p>
+    <div class="print-page">
+        <div class="vision-label" data-baseline="188.051">HÅLLBARHETSVISIONEN</div>
+        <div class="vision-title" data-baseline="288.851">ART</div>
+
+        <div class="vision-text serif" style="left: 45.354pt" data-baseline="336.605">Vi på FOJAB arbetar för en långsiktigt hållbar utveckling<br>och är övertygade om att arkitektur kan bidra till att lösa<br>samhällsutmaningar och skapa mervärden för alla. Gemensamt<br>behöver vi ta krafttag för att snabbt minska koldioxidutsläppen och<br>hitta fler lösningar på de stora utmaningarna kopplade till social<br>hållbarhet och folkhälsa som vi står inför. Vi måste tillsammans<br>tänka cirkulärt i alla skeden, hjälpas åt att omformulera tidigare<br>sanningar och bidra till att mynta nya begrepp och arbetssätt.</div>
+
+        <div class="vision-text" style="left: 45.354pt" data-baseline="452.651"><b>Så mycket, så länge, så lite som möjligt</b><br>Tre aspekter är centrala för oss när vi pratar om hållbarhet kopplat<br>till vår verksamhet: Användning, Tid och Resurser. Det vi skapar ska<br>kunna användas så mycket som möjligt under så lång tid som möjligt<br>med ett så litet fotavtryck som möjligt. Tillsammans med våra kunder</div>
+
+        <div class="vision-text" style="left: 351.496pt" data-baseline="337.136">gör vi en bedömning av hållbarhetspotentialen i varje enskilt uppdrag<br>som sedan utgör grund för målformulering, beslut och utvärdering.<br>När vi verkar för multianvändning, kärlek över tid och rätt material på<br>rätt plats skapar vi hållbar arkitektur på riktigt!</div>
     </div>
 </body>
 </html>

@@ -816,6 +816,84 @@ function waitForChartRender(chartElement, timeout = 5000) {
 }
 
 // Make exportPDF globally accessible
+// Placering i PDF:en, mätt i "Mall pdf.pdf" (InDesign). Enhet pt, räknat från
+// sidans övre vänstra hörn (A4 liggande = 841.89 x 595.276 pt).
+const PDF_LAYOUT = {
+    // Sida 3-7 (skärmbilderna): 10 mm marginal i sidled. Projektinfo-rutan
+    // (sida 3) sitter lite lägre än stegen och sammanfattningen (sida 4-7).
+    contentX: 28.346,
+    contentWidth: 785.197,
+    projectInfoTop: 98.717,
+    contentTop: 53.363,
+    coverLogo: { x: 45.361, y: 36.171, width: 89.285, height: 16.476 },
+    footerLogo: { x: 45.359, y: 547.26, width: 60.508, height: 11.166 },
+    // Sidnumret är högerställt mot sidans högermarginal (45.354 pt)
+    pageNumberRight: 796.536,
+    pageNumberBaseline: 558.426,
+    pageNumberSize: 6.3
+};
+
+// FOJAB-loggan läggs in direkt i PDF:en eftersom html2canvas inte ritar
+// SVG-filen rätt. SVG:n saknar width/height, så de sätts innan den ritas
+// om till en PNG.
+async function loadPdfLogo() {
+    const svg = await (await fetch('Symbols/FOJAB_LOGO_DARK.svg')).text();
+    const width = 2000;
+    const height = Math.round(width * 150.69 / 816.64); // Loggans viewBox
+    const img = new Image();
+    img.src = 'data:image/svg+xml;charset=utf-8,' +
+        encodeURIComponent(svg.replace('<svg ', `<svg width="${width}" height="${height}" `));
+    await img.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+    return canvas.toDataURL('image/png');
+}
+
+// Sidnumret ritas som bild för att få FOJAB:s typsnitt (jsPDF har bara
+// standardtypsnitt). 20 px per pt ger skarp text.
+function addPdfPageNumber(doc, pageNumber) {
+    const scale = 20;
+    const text = String(pageNumber);
+    const font = `${PDF_LAYOUT.pageNumberSize * scale}px "CircularStd-Bold"`;
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+    ctx.font = font;
+    const metrics = ctx.measureText(text);
+    const ascent = Math.ceil(metrics.fontBoundingBoxAscent);
+    canvas.width = Math.ceil(metrics.width);
+    canvas.height = ascent + Math.ceil(metrics.fontBoundingBoxDescent);
+    ctx.font = font; // Nollställs när canvasens storlek ändras
+    ctx.fillStyle = '#000000';
+    ctx.fillText(text, 0, ascent);
+
+    const width = canvas.width / scale;
+    doc.addImage(canvas.toDataURL('image/png'), 'PNG',
+        PDF_LAYOUT.pageNumberRight - width,
+        PDF_LAYOUT.pageNumberBaseline - ascent / scale,
+        width, canvas.height / scale);
+}
+
+// Sidorna som är byggda efter mallen (cover_print.html, vision_print.html)
+// anger varje texts baslinje i pt från sidans överkant (data-baseline), som
+// i InDesign. Här räknas det om till top, utifrån var baslinjen hamnar med
+// typsnittet. data-baseline-line="last" = sista raden istället för första.
+function alignPrintBaselines(container) {
+    container.querySelectorAll('[data-baseline]').forEach(el => {
+        const probe = document.createElement('span');
+        probe.style.cssText = 'display: inline-block; width: 0; height: 0;';
+        if (el.dataset.baselineLine === 'last') {
+            el.appendChild(probe);
+        } else {
+            el.prepend(probe);
+        }
+        const offset = probe.getBoundingClientRect().top - el.getBoundingClientRect().top;
+        probe.remove();
+        el.style.top = `calc(${el.dataset.baseline}pt - ${offset}px)`;
+    });
+}
+
 async function exportPDF() {
     // Add this style block to fix textareas in PDF export
     const textareaFixStyle = document.createElement('style');
@@ -900,9 +978,10 @@ async function exportPDF() {
         ({ jsPDF } = window.jspdf);
     }
 
+    // Enhet pt, så att måtten i PDF_LAYOUT kan tas direkt från Mall pdf.pdf
     const doc = new jsPDF({
         orientation: 'landscape',
-        unit: 'mm',
+        unit: 'pt',
         format: 'a4',
         compress: true,
     });
@@ -939,6 +1018,11 @@ async function exportPDF() {
     document.body.appendChild(renderContainer);
 
     try {
+        // Typsnitten måste vara laddade innan baslinjerna mäts och sidnumren ritas
+        await Promise.all(['CircularStd-Bold', 'CircularStd-Book', 'IvarText-Regular']
+            .map(font => document.fonts.load(`12px "${font}"`)));
+        const pdfLogo = await loadPdfLogo();
+
         // Inside the try block, add this function to modify textareas before rendering
         const fixTextareasForRendering = (container) => {
             container.querySelectorAll('textarea').forEach(textarea => {
@@ -1230,7 +1314,18 @@ async function exportPDF() {
                 } else if (i > 0) {
                     const header = document.querySelector('.header');
                     if (header) {
-                        renderContainer.appendChild(header.cloneNode(true));
+                        const headerClone = renderContainer.appendChild(header.cloneNode(true));
+
+                        // Ingressen tar alltid sex rader, så att spalterna börjar på samma
+                        // höjd på sidan 4-6 (steg 2 har en rad kortare ingress än steg 1 och 3)
+                        const intro = headerClone.querySelector('p');
+                        if (intro) {
+                            const probe = intro.cloneNode(false);
+                            probe.innerHTML = 'x<br>x<br>x<br>x<br>x<br>x';
+                            headerClone.appendChild(probe);
+                            intro.style.minHeight = `${probe.offsetHeight}px`;
+                            probe.remove();
+                        }
                     }
 
                     const container = document.querySelector('.container');
@@ -1276,9 +1371,13 @@ async function exportPDF() {
             if (i > 0) {
                 fixTextareasForRendering(renderContainer);
             }
+            alignPrintBaselines(renderContainer);
 
-            const canvas = await html2canvas(renderContainer, {
-                scale: 2.0,
+            // Försättsbladet och visionen är hela A4-sidor (.print-page, mått i pt).
+            // Övriga sidor fångas som förut och placeras på sidan nedan.
+            const printPage = renderContainer.querySelector('.print-page');
+            const canvas = await html2canvas(printPage || renderContainer, {
+                scale: printPage ? 3.2 : 2.0, // Ungefär samma upplösning i båda fallen
                 useCORS: true,
                 logging: false,
                 allowTaint: true,
@@ -1293,49 +1392,47 @@ async function exportPDF() {
             doc.rect(0, 0, pageWidth, pageHeight, 'F');
 
             try {
-                const imgData = canvas.toDataURL('image/jpeg', 2);
-                const padding = 10;
-                const availableWidth = pageWidth - (2 * padding);
-                const availableHeight = pageHeight - (2 * padding);
-
-                const imgProps = doc.getImageProperties(imgData);
-
-                const calculateDimensions = (imgProps, availableWidth, availableHeight) => {
-                    const imgRatio = imgProps.width / imgProps.height;
-                    const pageRatio = availableWidth / availableHeight;
-
-                    let finalWidth, finalHeight;
-
-                    if (imgRatio > pageRatio) {
-                        finalWidth = availableWidth;
-                        finalHeight = finalWidth / imgRatio;
-                    } else {
-                        finalHeight = availableHeight;
-                        finalWidth = finalHeight * imgRatio;
-                    }
-
-                    const xOffset = padding + (availableWidth - finalWidth) / 2;
-                    const yOffset = padding + (availableHeight - finalHeight) / 2;
-
-                    return { width: finalWidth, height: finalHeight, x: xOffset, y: yOffset };
-                };
-
-                const dims = calculateDimensions(imgProps, availableWidth, availableHeight);
+                let pageImage = canvas;
+                if (!printPage) {
+                    // Lägg innehållet på en grå bild av hela sidan. Den grå fyllningen
+                    // ovan räcker inte som bakgrund: PDF-läsare som Acrobat visar den
+                    // ljusare än samma grå i bilden, så det blev en vit ram runt bilden.
+                    const pxPerPt = canvas.width / PDF_LAYOUT.contentWidth;
+                    pageImage = document.createElement('canvas');
+                    pageImage.width = Math.round(pageWidth * pxPerPt);
+                    pageImage.height = Math.round(pageHeight * pxPerPt);
+                    const ctx = pageImage.getContext('2d');
+                    ctx.fillStyle = '#ebebeb';
+                    ctx.fillRect(0, 0, pageImage.width, pageImage.height);
+                    const top = i === 2 ? PDF_LAYOUT.projectInfoTop : PDF_LAYOUT.contentTop;
+                    ctx.drawImage(canvas, PDF_LAYOUT.contentX * pxPerPt, top * pxPerPt);
+                }
+                const imgData = pageImage.toDataURL('image/jpeg', 2);
 
                 doc.addImage(
                     imgData,
                     'JPEG',
-                    dims.x,
-                    dims.y,
-                    dims.width,
-                    dims.height,
+                    0,
+                    0,
+                    pageWidth,
+                    pageHeight,
                     undefined,
                     'FAST'
                 );
             } catch (imgError) {
                 console.error('Error adding image to PDF:', imgError);
                 doc.setFontSize(12);
-                doc.text(`Error capturing page ${i + 1}. Please try again.`, 10, 10);
+                doc.text(`Error capturing page ${i + 1}. Please try again.`, 28, 28);
+            }
+
+            // Logga på försättsbladet, logga + sidnummer i nederkant på övriga sidor
+            if (i === 0) {
+                const logo = PDF_LAYOUT.coverLogo;
+                doc.addImage(pdfLogo, 'PNG', logo.x, logo.y, logo.width, logo.height, 'fojab-logo');
+            } else {
+                const logo = PDF_LAYOUT.footerLogo;
+                doc.addImage(pdfLogo, 'PNG', logo.x, logo.y, logo.width, logo.height, 'fojab-logo');
+                addPdfPageNumber(doc, i + 1);
             }
         }
 
